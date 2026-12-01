@@ -1,7 +1,6 @@
 use std::path::PathBuf;
 
 mod check;
-mod debug;
 mod generate;
 mod imports;
 mod nickel;
@@ -31,8 +30,6 @@ pub enum Subcommand {
     Imports(imports::ImportsCommand),
     // Print a list of available targets.
     Targets(targets::TargetsCommand),
-    /// Evaluate and print a target.
-    Debug(debug::DebugCommand),
     /// Run a Nickel command with arguments provided by a target's config.
     Nickel(nickel::NickelCommand),
 }
@@ -44,7 +41,6 @@ impl Cli {
             Subcommand::Check(check) => check.exec(self.project),
             Subcommand::Imports(imports) => imports.exec(self.project),
             Subcommand::Targets(targets) => targets.exec(self.project),
-            Subcommand::Debug(debug) => debug.exec(self.project),
             Subcommand::Nickel(nickel) => nickel.exec(self.project),
         }
     }

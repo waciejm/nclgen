@@ -96,19 +96,6 @@ impl ProjectTarget {
         )
     }
 
-    pub fn debug_eval(&self, field: Option<&str>) -> anyhow::Result<String> {
-        let output = nickel::exec(
-            "eval",
-            self.import_dirs.iter(),
-            self.get_inputs(),
-            [] as [&Path; 0],
-            field,
-            [] as [&OsStr; 0],
-        )
-        .context("debug evaluation failed")?;
-        Ok(String::from_utf8_lossy(&output).into_owned())
-    }
-
     fn get_inputs(&self) -> impl Iterator<Item = &PathBuf> {
         self.common_inputs.iter().chain(&self.inputs)
     }

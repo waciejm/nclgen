@@ -16,8 +16,6 @@ which is a directory that contains a `ncl.gen` subdir.
 `nclgen nickel` runs an arbitrary Nickel command
 with inputs and flags based on a target definition from the config file.
 
-`nclgen debug` evaluates targets and prints the result.
-
 ## Example
 
 See `example` directory for a quick look at how a `nclgen` project works.
