@@ -16,6 +16,15 @@ pub struct Cli {
     /// until it finds a directory containing a `ncl.gen` subdirectory.
     #[arg(long, short = 'p', global = true)]
     project: Option<PathBuf>,
+
+    /// Increase logging verbosity.
+    #[arg(long, short = 'v', global = true, action = clap::ArgAction::Count)]
+    verbose: u8,
+
+    /// Decrease logging verbosity.
+    #[arg(long, short = 'q', global = true, action = clap::ArgAction::Count)]
+    quiet: u8,
+
     #[command(subcommand)]
     subcommand: Subcommand,
 }
@@ -42,6 +51,17 @@ impl Cli {
             Subcommand::Imports(imports) => imports.exec(self.project),
             Subcommand::Targets(targets) => targets.exec(self.project),
             Subcommand::Nickel(nickel) => nickel.exec(self.project),
+        }
+    }
+
+    pub fn log_level(&self) -> tracing::Level {
+        use tracing::Level;
+        match i16::from(self.verbose).saturating_sub(i16::from(self.quiet)) {
+            ..=-2 => Level::ERROR,
+            -1 => Level::WARN,
+            0 => Level::INFO,
+            1 => Level::DEBUG,
+            2.. => Level::TRACE,
         }
     }
 }

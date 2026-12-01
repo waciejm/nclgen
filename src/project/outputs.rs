@@ -18,10 +18,12 @@ impl ProjectOutputs {
         let target_outputs = targets
             .iter()
             .map(|(target_name, target)| {
-                let target_outputs = target.build_outputs().with_context(|| {
-                    format!("failed to build outputs for target: {}", target_name)
-                })?;
-                Ok((target_name.clone(), target_outputs))
+                tracing::info_span!("build_outputs", target = target_name).in_scope(|| {
+                    let target_outputs = target.build_outputs().with_context(|| {
+                        format!("failed to build outputs for target: {}", target_name)
+                    })?;
+                    Ok((target_name.clone(), target_outputs))
+                })
             })
             .collect::<Result<BTreeMap<_, _>, anyhow::Error>>()?;
         Ok(Self { target_outputs })

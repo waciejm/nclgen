@@ -38,6 +38,8 @@ pub(crate) fn exec(
 
     command.stderr(Stdio::inherit());
 
+    tracing::debug!("running command: {}", super::show_command(&command));
+
     let output = command
         .output()
         .with_context(|| format!("failed to run {:?} {}", command.get_program(), subcommand))?;
