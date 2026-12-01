@@ -13,6 +13,9 @@ which is a directory that contains a `ncl.gen` subdir.
 
 `nclgen targets` prints the list of available targets from the configuration.
 
+`nclgen nickel` runs an arbitrary Nickel command
+with inputs and flags based on a target definition from the config file.
+
 `nclgen debug` evaluates targets and prints the result.
 
 ## Example

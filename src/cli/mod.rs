@@ -4,6 +4,7 @@ mod check;
 mod debug;
 mod generate;
 mod imports;
+mod nickel;
 mod targets;
 
 /// Module-based resource generation with Nickel.
@@ -32,6 +33,8 @@ pub enum Subcommand {
     Targets(targets::TargetsCommand),
     /// Evaluate and print a target.
     Debug(debug::DebugCommand),
+    /// Run a Nickel command with arguments provided by a target's config.
+    Nickel(nickel::NickelCommand),
 }
 
 impl Cli {
@@ -42,6 +45,7 @@ impl Cli {
             Subcommand::Imports(imports) => imports.exec(self.project),
             Subcommand::Targets(targets) => targets.exec(self.project),
             Subcommand::Debug(debug) => debug.exec(self.project),
+            Subcommand::Nickel(nickel) => nickel.exec(self.project),
         }
     }
 }

@@ -1,39 +1,40 @@
 use std::{
-    ffi::OsString,
+    ffi::{OsStr, OsString},
     path::Path,
     process::{Command, Stdio},
 };
 
 use anyhow::Context;
 
-pub(crate) fn exec<'a>(
+pub(crate) fn exec(
     subcommand: &str,
-    import_paths: impl IntoIterator<Item = &'a Path>,
-    inputs: impl IntoIterator<Item = &'a Path>,
-    apply_contracts: impl IntoIterator<Item = &'a Path>,
+    import_paths: impl IntoIterator<Item = impl AsRef<Path>>,
+    inputs: impl IntoIterator<Item = impl AsRef<Path>>,
+    apply_contracts: impl IntoIterator<Item = impl AsRef<Path>>,
     field: Option<&str>,
+    extra_args: impl IntoIterator<Item = impl AsRef<OsStr>>,
 ) -> anyhow::Result<Vec<u8>> {
     let mut command = Command::new(nickel_cmd());
     command.arg(subcommand);
 
     for import_path in import_paths {
-        command.arg("--import-path");
-        command.arg(import_path);
+        command.arg("--import-path").arg(import_path.as_ref());
     }
 
     for apply_contract in apply_contracts {
-        command.arg("--apply-contract");
-        command.arg(apply_contract);
+        command.arg("--apply-contract").arg(apply_contract.as_ref());
     }
 
     if let Some(field) = field {
-        command.arg("--field");
-        command.arg(field);
+        command.arg("--field").arg(field);
     }
 
     for input in inputs {
-        command.arg(input);
+        command.arg(input.as_ref());
     }
+
+    // extra_args added last. Even if it contains "--", it won't affect the flags added by us.
+    command.args(extra_args);
 
     command.stderr(Stdio::inherit());
 

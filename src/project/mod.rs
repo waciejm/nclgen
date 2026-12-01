@@ -1,5 +1,6 @@
 use std::{
     collections::{BTreeMap, BTreeSet},
+    ffi::OsStr,
     path::PathBuf,
     rc::Rc,
 };
@@ -100,6 +101,18 @@ impl Project {
 
     pub fn build_outputs(&self) -> anyhow::Result<ProjectOutputs> {
         ProjectOutputs::build(&self.targets)
+    }
+
+    pub(crate) fn exec_nickel(
+        &self,
+        target_name: &str,
+        subcommand: &str,
+        args: &[impl AsRef<OsStr>],
+    ) -> anyhow::Result<Vec<u8>> {
+        match self.targets.get(target_name) {
+            Some(target) => target.exec_nickel(subcommand, args),
+            None => anyhow::bail!("no target named {}", target_name),
+        }
     }
 
     pub fn debug_eval(&self, target_name: &str, field: Option<&str>) -> anyhow::Result<String> {

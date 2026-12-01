@@ -1,5 +1,6 @@
 use std::{
     collections::{BTreeMap, BTreeSet},
+    ffi::OsStr,
     path::{Path, PathBuf},
     rc::Rc,
 };
@@ -62,10 +63,11 @@ impl ProjectTarget {
     pub fn build_outputs(&self) -> anyhow::Result<TargetOutputs> {
         let nickel_export_output = nickel::exec(
             "export",
-            self.import_dirs.iter().map(PathBuf::as_path),
+            self.import_dirs.iter(),
             self.get_inputs(),
-            self.apply_contracts.iter().map(PathBuf::as_path),
+            self.apply_contracts.iter(),
             self.outputs_field.as_deref(),
+            [] as [&OsStr; 0],
         )
         .context("failed to generate outputs with nickel export")?;
         let raw_outputs = serde_json::from_slice::<BTreeMap<PathBuf, String>>(
@@ -79,22 +81,35 @@ impl ProjectTarget {
         Ok(outputs)
     }
 
+    pub(crate) fn exec_nickel(
+        &self,
+        subcommand: &str,
+        args: &[impl AsRef<OsStr>],
+    ) -> anyhow::Result<Vec<u8>> {
+        nickel::exec(
+            subcommand,
+            self.import_dirs.iter(),
+            self.get_inputs(),
+            self.apply_contracts.iter(),
+            None,
+            args,
+        )
+    }
+
     pub fn debug_eval(&self, field: Option<&str>) -> anyhow::Result<String> {
         let output = nickel::exec(
             "eval",
-            self.import_dirs.iter().map(PathBuf::as_path),
+            self.import_dirs.iter(),
             self.get_inputs(),
-            [],
+            [] as [&Path; 0],
             field,
+            [] as [&OsStr; 0],
         )
         .context("debug evaluation failed")?;
         Ok(String::from_utf8_lossy(&output).into_owned())
     }
 
-    fn get_inputs(&self) -> impl Iterator<Item = &Path> {
-        self.common_inputs
-            .iter()
-            .chain(&self.inputs)
-            .map(PathBuf::as_path)
+    fn get_inputs(&self) -> impl Iterator<Item = &PathBuf> {
+        self.common_inputs.iter().chain(&self.inputs)
     }
 }
