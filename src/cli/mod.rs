@@ -1,5 +1,7 @@
 use std::path::PathBuf;
 
+use anyhow::Context;
+
 mod check;
 mod generate;
 mod imports;
@@ -16,6 +18,12 @@ pub struct Cli {
     /// until it finds a directory containing a `ncl.gen` subdirectory.
     #[arg(long, short = 'p', global = true)]
     project: Option<PathBuf>,
+
+    /// Number of parallel jobs, defaults to # of CPUs.
+    ///
+    /// Values below 0 mean number of available CPUs plus the provided value.
+    #[arg(long, short = 'j', global = true, default_value_t = 0)]
+    jobs: isize,
 
     /// Increase logging verbosity.
     #[arg(long, short = 'v', global = true, action = clap::ArgAction::Count)]
@@ -45,9 +53,10 @@ pub enum Subcommand {
 
 impl Cli {
     pub fn exec(self) -> anyhow::Result<()> {
+        let build_thread_pool = || build_thread_pool(self.jobs);
         match self.subcommand {
-            Subcommand::Generate(generate) => generate.exec(self.project),
-            Subcommand::Check(check) => check.exec(self.project),
+            Subcommand::Generate(generate) => generate.exec(self.project, build_thread_pool()?),
+            Subcommand::Check(check) => check.exec(self.project, build_thread_pool()?),
             Subcommand::Imports(imports) => imports.exec(self.project),
             Subcommand::Targets(targets) => targets.exec(self.project),
             Subcommand::Nickel(nickel) => nickel.exec(self.project),
@@ -64,4 +73,30 @@ impl Cli {
             2.. => Level::TRACE,
         }
     }
+}
+
+fn build_thread_pool(jobs: isize) -> anyhow::Result<rayon::ThreadPool> {
+    let num_threads: usize = match jobs {
+        positive @ 1.. => positive as usize,
+        below_zero @ ..=0 => {
+            let available = match std::thread::available_parallelism() {
+                Ok(non_zero) => non_zero.get(),
+                Err(error) => {
+                    tracing::warn!(
+                        error = &error as &(dyn std::error::Error + Send + Sync),
+                        "could not determine the number of available CPUs, using 1 thread",
+                    );
+                    1
+                }
+            };
+            available.saturating_add_signed(below_zero).max(1)
+        }
+    };
+    assert!(num_threads > 0);
+
+    tracing::debug!(num_threads, "starting thread pool");
+    rayon::ThreadPoolBuilder::new()
+        .num_threads(num_threads)
+        .build()
+        .context("failed to initialize thread pool")
 }

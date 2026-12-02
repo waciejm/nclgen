@@ -4,6 +4,7 @@ use std::{
 };
 
 use anyhow::Context;
+use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
 use walkdir::WalkDir;
 
 use crate::project::target::ProjectTarget;
@@ -13,20 +14,32 @@ pub struct ProjectOutputs {
 }
 
 impl ProjectOutputs {
-    pub fn build(targets: &BTreeMap<String, ProjectTarget>) -> anyhow::Result<Self> {
-        // FIXME: validate that outputs dirs don't overlap
-        let target_outputs = targets
-            .iter()
-            .map(|(target_name, target)| {
-                tracing::info_span!("build_outputs", target = target_name).in_scope(|| {
+    pub fn build(
+        targets: &BTreeMap<String, ProjectTarget>,
+        thread_pool: &rayon::ThreadPool,
+    ) -> anyhow::Result<Self> {
+        // Current span is a thread-local property.
+        // Worker threads need to ensure they preserve the current span from the main thread.
+        let outer_span = tracing::Span::current();
+        thread_pool.install(|| {
+            // FIXME: validate that outputs dirs don't overlap
+            let target_outputs = targets
+                .par_iter()
+                .map(|(target_name, target)| {
+                    // Not using the `parent:` argument to `span!`,
+                    // because we need to enter the parent span even if the inner span is disabled.
+                    let _outer = outer_span.enter();
+                    let inner_span = tracing::info_span!("build_outputs", target = target_name);
+                    let _inner = inner_span.enter();
+
                     let target_outputs = target.build_outputs().with_context(|| {
                         format!("failed to build outputs for target: {}", target_name)
                     })?;
                     Ok((target_name.clone(), target_outputs))
                 })
-            })
-            .collect::<Result<BTreeMap<_, _>, anyhow::Error>>()?;
-        Ok(Self { target_outputs })
+                .collect::<Result<BTreeMap<_, _>, anyhow::Error>>()?;
+            Ok(Self { target_outputs })
+        })
     }
 
     pub fn check(&self) -> anyhow::Result<()> {

@@ -2,7 +2,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     ffi::OsStr,
     path::{Path, PathBuf},
-    rc::Rc,
+    sync::Arc,
 };
 
 use anyhow::{self, Context};
@@ -14,9 +14,9 @@ use crate::{
 
 #[derive(Debug)]
 pub struct ProjectTarget {
-    common_inputs: Rc<BTreeSet<PathBuf>>,
-    import_dirs: Rc<BTreeSet<PathBuf>>,
-    apply_contracts: Rc<BTreeSet<PathBuf>>,
+    common_inputs: Arc<BTreeSet<PathBuf>>,
+    import_dirs: Arc<BTreeSet<PathBuf>>,
+    apply_contracts: Arc<BTreeSet<PathBuf>>,
     inputs: BTreeSet<PathBuf>,
     outputs_field: Option<String>,
     outputs_dir: PathBuf,
@@ -25,9 +25,9 @@ pub struct ProjectTarget {
 impl ProjectTarget {
     pub fn resolve(
         project_root: &Path,
-        common_inputs: Rc<BTreeSet<PathBuf>>,
-        import_dirs: Rc<BTreeSet<PathBuf>>,
-        apply_contracts: Rc<BTreeSet<PathBuf>>,
+        common_inputs: Arc<BTreeSet<PathBuf>>,
+        import_dirs: Arc<BTreeSet<PathBuf>>,
+        apply_contracts: Arc<BTreeSet<PathBuf>>,
         config: &ConfigTarget,
     ) -> anyhow::Result<Self> {
         let initial_current_dir = std::env::current_dir().context("failed to get current dir")?;

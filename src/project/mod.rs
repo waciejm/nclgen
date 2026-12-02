@@ -2,7 +2,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     ffi::OsStr,
     path::PathBuf,
-    rc::Rc,
+    sync::Arc,
 };
 
 use anyhow::Context;
@@ -21,7 +21,7 @@ const PROJECT_DIR: &str = "ncl.gen";
 
 #[derive(Debug)]
 pub struct Project {
-    import_dirs: Rc<BTreeSet<PathBuf>>,
+    import_dirs: Arc<BTreeSet<PathBuf>>,
     targets: BTreeMap<String, ProjectTarget>,
 }
 
@@ -53,15 +53,15 @@ impl Project {
             let _ = std::env::set_current_dir(&initial_current_dir);
         });
 
-        let common_inputs = Rc::new(
+        let common_inputs = Arc::new(
             resolve_file_patterns(&config.common_inputs, &config.common_inputs_exclude)
                 .context("failed to resolve common inputs")?,
         );
-        let import_dirs = Rc::new(
+        let import_dirs = Arc::new(
             resolve_file_patterns(&config.import_dirs, &config.import_dirs_exclude)
                 .context("failed to resolve import dirs")?,
         );
-        let apply_contracts = Rc::new(
+        let apply_contracts = Arc::new(
             resolve_file_patterns(&config.apply_contracts, &config.apply_contracts_exclude)
                 .context("failed to resolve applied contracts")?,
         );
@@ -83,9 +83,9 @@ impl Project {
                     target_name.clone(),
                     ProjectTarget::resolve(
                         &project_root,
-                        Rc::clone(&common_inputs),
-                        Rc::clone(&import_dirs),
-                        Rc::clone(&apply_contracts),
+                        Arc::clone(&common_inputs),
+                        Arc::clone(&import_dirs),
+                        Arc::clone(&apply_contracts),
                         target_config,
                     )
                     .with_context(|| format!("failed to resolve target {}", target_name))?,
@@ -99,8 +99,8 @@ impl Project {
         })
     }
 
-    pub fn build_outputs(&self) -> anyhow::Result<ProjectOutputs> {
-        ProjectOutputs::build(&self.targets)
+    pub fn build_outputs(&self, thread_pool: &rayon::ThreadPool) -> anyhow::Result<ProjectOutputs> {
+        ProjectOutputs::build(&self.targets, thread_pool)
     }
 
     pub(crate) fn exec_nickel(

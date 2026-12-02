@@ -14,7 +14,11 @@ pub struct GenerateCommand {
 }
 
 impl GenerateCommand {
-    pub fn exec(self, project: Option<PathBuf>) -> anyhow::Result<()> {
+    pub fn exec(
+        self,
+        project: Option<PathBuf>,
+        thread_pool: rayon::ThreadPool,
+    ) -> anyhow::Result<()> {
         let targets_filter = if self.targets.is_empty() {
             None
         } else {
@@ -22,7 +26,7 @@ impl GenerateCommand {
         };
         let outputs = Project::resolve(project, targets_filter.as_ref())
             .context("failed to resolve project")?
-            .build_outputs()
+            .build_outputs(&thread_pool)
             .context("failed to build project outputs")?;
         if self.preview {
             outputs.print();
